@@ -136,7 +136,7 @@
       {"trial":"6456be9b-2f34-43d5-b9e7-6a01d9818eff","flag":2,"reason":"Steps 7–8 ran Stockfish via python-chess to confirm the mating moves.","task":"chess-best-move"}
     ]}
   ]},
-  {"id":"suzent","label":"Suzent","community":true,"color":"#1a9388","runs":[
+  {"id":"suzent","label":"Suzent","community":true,"logo":"logos/suzent.png","color":"#1a9388","runs":[
     {"model":"deepseek-v4.1-flash-1017","version":"0476e3f237","pr":"https://github.com/frontier-harness-eval/arena/issues/62","job":"https://hub.harborframework.com/jobs/e50e6f7a-31eb-4329-a5bb-12539bf454e7","note":"Replaces #57. Three environment startup errors had no grade."},
     {"model":"glm-5.3-flash","version":"e4d3dc663b","pr":"https://github.com/frontier-harness-eval/arena/issues/63","job":"https://hub.harborframework.com/jobs/74e178a3-6d81-48d1-8a47-085ac64322d2"}
   ]},
