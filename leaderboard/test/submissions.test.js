@@ -41,6 +41,14 @@ test("retries keep the first graded rollout, including its time and usage", () =
   assert.equal(firstGraded(passed).error_type, "AgentTimeoutError");
 });
 
+test("withdrawn PR #69 appears only in the unranked list", () => {
+  const pr = "https://github.com/frontier-harness-eval/arena/pull/69";
+  const entry = reviewData(all, manifest).unranked.find((r) => r.sources.includes(pr));
+  assert.equal(entry?.status, "Withdrawn");
+  assert.match(entry.reason, /1214/);
+  assert.ok(!data.harnesses.some((h) => h.submissions?.some((s) => s.pr === pr)));
+});
+
 test("review accounts for every submission through #70 once, matching per-model verifier and adjusted counts", () => {
   const { groups, unranked } = reviewData(all, manifest);
   const rows = groups.flatMap((g) => g.rows);

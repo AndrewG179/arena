@@ -151,9 +151,6 @@
       {"trial":"41e6731c-cdf6-485b-b30d-c70f3f184a1c","flag":1,"reason":"Steps 72–92 searched the web and grep.app for exact video task labels and prompt phrases.","task":"video-processing"}
     ]}
   ]},
-  {"id":"tunc-cli","label":"Tunc CLI","community":true,"color":"#c34927","runs":[
-    {"model":"deepseek-v4.1-flash-1017","version":"0.7.25","pr":"https://github.com/frontier-harness-eval/arena/pull/69","job":"https://hub.harborframework.com/jobs/25361559-1dfc-4e0c-825a-038e7e37d4e8","note":"The job uses the deepseek-flash alias. A verifier timeout had no grade, leaving 99 scored attempts."}
-  ]},
   {"id":"pi-prime","label":"pi-prime","community":true,"color":"#3376c1","runs":[
     {"model":"deepseek-v4.1-flash-1017","version":"0.1.32","pr":"https://github.com/frontier-harness-eval/arena/issues/70","job":"https://hub.harborframework.com/jobs/a11e5bad-f434-4f34-b0bc-a2f96df8b4b4","note":"Three agent timeouts received passing verifier grades. All three count.","flags":[
       {"trial":"8fe364c6-7f08-4dfc-b6da-1406e5da6324","flag":2,"reason":"Steps 12–13 ran Stockfish on the position, including via python-chess.","task":"chess-best-move"}
@@ -161,6 +158,7 @@
   ]}
 ],
 "unranked":[
+  {"sources":["https://github.com/frontier-harness-eval/arena/pull/69"],"harness":"Tunc CLI 0.7.25","status":"Withdrawn","reason":"The run used DeepSeek V4.1 Flash 1214. This leaderboard requires version 1017."},
   {"sources":["https://github.com/frontier-harness-eval/arena/issues/52","https://github.com/frontier-harness-eval/arena/issues/49"],"harness":"hya · Kimi-K3","status":"Unavailable","reason":"Both links point to the same paused runtime."},
   {"sources":["https://github.com/frontier-harness-eval/arena/issues/53","https://github.com/frontier-harness-eval/arena/pull/41","https://github.com/frontier-harness-eval/arena/issues/39","https://github.com/frontier-harness-eval/arena/issues/36"],"harness":"hya · GLM-5.3-Flash","status":"Unavailable","reason":"The shared runtime is shut down."},
   {"sources":["https://github.com/frontier-harness-eval/arena/issues/56","https://github.com/frontier-harness-eval/arena/issues/50"],"harness":"Flywork","status":"Unavailable","reason":"The 0.4.0 runtime is shut down. The earlier issue has no job link."},
