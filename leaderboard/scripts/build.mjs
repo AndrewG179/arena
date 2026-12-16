@@ -15,7 +15,6 @@ const page = (root, model, title, pageName = "leaderboard") => template
   .replaceAll("{{TITLE}}", title)
   .replaceAll("{{PAGE}}", pageName)
   .replaceAll("{{LEADERBOARD_CURRENT}}", pageName === "leaderboard" ? ' aria-current="page"' : "")
-  .replaceAll("{{REVIEW_CURRENT}}", pageName === "review" ? ' aria-current="page"' : "")
   .replaceAll("{{PARTICIPATE_CURRENT}}", pageName === "participate" ? ' aria-current="page"' : "");
 
 rmSync(DIST, { recursive: true, force: true });
