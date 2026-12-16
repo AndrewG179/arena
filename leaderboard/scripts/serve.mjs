@@ -18,4 +18,4 @@ http.createServer((req, res) => {
   if (!existsSync(file)) { res.writeHead(404, { "Content-Type": "text/plain" }).end("not found"); return; }
   res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" });
   createReadStream(file).pipe(res);
-}).listen(PORT, () => console.log(`Arena leaderboard on http://localhost:${PORT}/`));
+}).listen(PORT, "127.0.0.1", () => console.log(`Arena leaderboard on http://localhost:${PORT}/`));

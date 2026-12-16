@@ -1,6 +1,6 @@
 /* Number and duration formatting, as on the main dashboard (static/js/format.js there). */
 const isNum = (v) => typeof v === "number" && isFinite(v);
-export const DASH = "—";
+export const DASH = "N/A";
 
 export const pct = (v, d = 1) => (isNum(v) ? `${(v * 100).toFixed(d)}%` : DASH);
 export const int = (v) => (isNum(v) ? Math.round(v).toLocaleString("en-US") : DASH);

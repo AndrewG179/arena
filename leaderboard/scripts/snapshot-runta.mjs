@@ -40,7 +40,9 @@ const trials = await pool(list, 8, async (t) => {
   if (reward(r) !== t.reward) throw new Error(`${t.name}: result.json reward ${reward(r)}, list ${t.reward}`);
   const replaced = await pool(t.retry_ids.filter((x) => x !== t.id), 4, async (rid) => {
     const o = await result(rid);
-    return { id: rid, reward: reward(o), error_type: o.exception_info?.exception_type ?? null, started_at: o.started_at, finished_at: o.finished_at };
+    const a = o.agent_result || {};
+    return { id: rid, reward: reward(o), error_type: o.exception_info?.exception_type ?? null, started_at: o.started_at, finished_at: o.finished_at,
+      input_tokens: a.n_input_tokens ?? null, cache_tokens: a.n_cache_tokens ?? null, output_tokens: a.n_output_tokens ?? null };
   });
   const a = r.agent_result || {};
   return { id: t.id, name: t.name, task_name: t.task_name, task_digest: t.task_digest, agent_name: r.agent_info?.name ?? t.agent_name,

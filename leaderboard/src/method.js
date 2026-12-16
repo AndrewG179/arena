@@ -8,11 +8,27 @@ import { boards, pooledModels } from "./lite.js";
 export const MAX_OUTPUT_TOKENS = 131072;
 
 export function methodRows(data, modelId) {
-  const r = data.settings, harnesses = boards(data).find((b) => b.model === modelId).harnesses.length;
+  const r = data.settings, board = boards(data).find((b) => b.model === modelId);
+  const harnesses = board.harnesses.length;
   const pooled = pooledModels(data).map((i) => data.models[i]);
   const models = modelId === "all" ? pooled : data.models.filter((m) => m.id === modelId);
   const own = modelId === "all" ? {} : models[0];
   const attempts = own.attempts ?? r.attempts, perModel = r.tasks * harnesses * attempts;
+  const onBoard = new Set(board.harnesses.map((h) => h.order));
+  const attemptsUsed = new Set();
+  const counts = models.map((model) => {
+    const mi = data.models.indexOf(model), byHarness = new Map();
+    let count = 0;
+    for (const [, hi, m, attempt] of data.trials) {
+      if (m !== mi || !onBoard.has(hi)) continue;
+      count++;
+      byHarness.set(hi, Math.max(byHarness.get(hi) || 0, attempt));
+    }
+    for (const n of byHarness.values()) attemptsUsed.add(n);
+    return count;
+  });
+  const total = counts.reduce((n, x) => n + x, 0);
+  const mixed = counts.some((n) => n !== perModel);
   const range = ([lo, hi], f) => (lo === hi ? f(lo) : `${f(lo)}–${f(hi)}`);
   const gib = (mb) => `${+(mb / 1024).toFixed(1)}`;
   const span = (sec) => (sec < 60 ? `${sec}s` : sec < 3600 ? `${sec / 60}m` : `${+(sec / 3600).toFixed(1)}h`);
@@ -27,15 +43,17 @@ export function methodRows(data, modelId) {
       ["agent timeout", `per task · ${range(r.agent_timeout_sec, span)}${r.agent_timeout_multiplier !== 1 ? ` · ×${r.agent_timeout_multiplier}` : ""}`],
       ["effort", ...effort],
       ["max output tokens", int(MAX_OUTPUT_TOKENS), "per request"],
-      ["attempts per task", int(attempts), ...(attempts !== r.attempts ? [`· the submitted evaluation ran ${int(attempts)}, not ${int(r.attempts)}`] : [])],
-      ["trials per model", int(perModel), `= ${int(r.tasks)} × ${int(harnesses)} × ${int(attempts)}`],
-      ...(modelId === "all" ? [["trials", int(perModel * pooled.length), `= ${int(perModel)} × ${int(pooled.length)} models`]] : []),
+      ["attempts per task", [...attemptsUsed].sort((a, b) => a - b).map(int).join(" or ")],
+      ["trials per model", range([Math.min(...counts), Math.max(...counts)], int),
+        mixed ? "· varies by submission" : `= ${int(r.tasks)} × ${int(harnesses)} × ${int(attempts)}`],
+      ...(modelId === "all" ? [["trials", int(total), `· ${int(pooled.length)} models`]] : []),
+      ["scored attempts", int(board.trials)],
     ]],
     ["Methodology", [
       ["score", "passes ÷ scored attempts"],
-      ["timeouts", "still graded; the grader's result counts"],
+      ["retries and timeouts", "the first verifier grade counts"],
       ["infra errors", "not scored"],
-      ["reward hacking", "counted as failed", "· e.g. online solution lookup"],
+      ["reward hacking", "counted as failed", "· online solution searches and Stockfish use"],
       ["cost", "list-price estimate", `· ${own.pricing ? own.pricing.name : "list price"} × reported tokens`, ...(own.pricing ? [own.pricing.url] : [])],
     ]],
   ];

@@ -234,7 +234,7 @@ function methodHTML(v) {
     `<tbody><tr><th colspan="2">${esc(title)}</th></tr>${rows.map(row).join("")}</tbody>`).join("")}</table></div>
     <div class="tested"><h3>Tested harnesses</h3><div>${v.data.harnesses.filter((h) => v.harnesses.some((x) => x.id === h.id)).map((h) => {
       const version = h.versions ? h.versions[v.board.model] : h.version;
-      return `<span>${logoHTML(v, h.id)}<strong>${nameHTML(h)}</strong><code>${version ? `v${esc(version)}` : h.versions ? "version per model" : DASH}</code></span>`;
+      return `<span>${logoHTML(v, h.id)}<strong>${nameHTML(h)}</strong><code>${version ? esc(version.replace(/^(?=\d+\.)/, "v")) : h.versions ? "version per model" : DASH}</code></span>`;
     }).join("")}</div></div></section>`;
 }
 
@@ -301,6 +301,14 @@ async function main() {
       return;
     }
     const all = boards(data);
+    if (PAGE === "review") {
+      const { mountReview } = await import("./review.js");
+      const response = await fetch(`${ROOT}data/submissions.json`);
+      if (!response.ok) throw new Error(`${response.status} data/submissions.json`);
+      mountReview(root, all, await response.json(), ROOT);
+      root.removeAttribute("aria-busy");
+      return;
+    }
     const b = all.find((x) => x.model === MODEL) || all[0], v = view(data, all, b);
     root.innerHTML = `${headHTML()}${scatterHTML(v)}<div class="results">${railHTML(v)}<div class="charts">${CHARTS.map((c) => chartHTML(v, c)).join("")}${methodHTML(v)}</div></div>`;
     root.removeAttribute("aria-busy");

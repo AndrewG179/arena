@@ -24,6 +24,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FAIL, INFRA, LITE, PASS, TIMEOUT, TRIAL_FIELDS, serialize } from "../src/lite.js";
+import { attemptCount, firstGraded, jobConfig } from "./submission-utils.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LITE_PATH = path.join(ROOT, "data/lite.json");
@@ -67,7 +68,7 @@ async function harborJob(url) {
   };
   const trials = outcomes.items.map((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, decode(v)])));
   const configPage = await pagePayload(`${base}/configuration`);
-  const config = [...configPage.matchAll(/:T[0-9a-f]+,(?=\{\n)/g)].map((m) => jsonAt(configPage, m.index + m[0].length)).find((c) => c.datasets && c.n_attempts);
+  const config = jobConfig(configPage);
   if (!config) throw new Error(`${base}/configuration: no job config`);
   return { job: { config }, trials };
 }
@@ -75,7 +76,7 @@ async function harborJob(url) {
 function snapshotJob(run) {
   const saved = JSON.parse(readFileSync(path.join(ROOT, "data", run.snapshot), "utf8"));
   if (saved.source !== run.job) throw new Error(`${run.snapshot} was saved from ${saved.source}, not ${run.job}`);
-  return saved;
+  return { ...saved, trials: saved.trials.map(firstGraded) };
 }
 
 const outcome = (t) => {
@@ -130,13 +131,14 @@ for (const h of manifest.harnesses) {
     return !run.excluded;
   });
   for (const run of runs) {
+    if (Object.hasOwn(versions, run.model)) throw new Error(`${h.id}: duplicate submission for ${run.model}`);
     const mi = modelIndex.get(run.model), price = manifest.prices.models[run.model];
     if (mi == null || !price) throw new Error(`${h.id}: no model or price for ${run.model}`);
     const attempts = run.attempts ?? models[mi].attempts ?? ATTEMPTS;
     const { job, trials: items } = run.snapshot ? snapshotJob(run) : await harborJob(run.job);
     const c = job.config || {};
     if (!(c.datasets || []).some((d) => `${d.name.split("/").pop()}@v1.0.0` === LITE.name)) throw new Error(`${run.job}: not the lite dataset`);
-    if (c.n_attempts !== attempts) throw new Error(`${run.job}: ${c.n_attempts} attempts`);
+    if (attemptCount(c) !== attempts) throw new Error(`${run.job}: ${attemptCount(c)} attempts`);
     const byTask = new Map();
     for (const t of items) {
       const task = t.task_name.split("/").pop();
@@ -146,9 +148,12 @@ for (const h of manifest.harnesses) {
     const missing = LITE.tasks.filter((n) => (byTask.get(n) || []).length !== attempts);
     if (missing.length || byTask.size !== LITE.tasks.length) throw new Error(`${run.job}: not ${attempts} trials of every task (${missing.join(", ")})`);
     const flags = new Map((run.flags || []).map((f) => [f.trial, f.flag]));
+    if (flags.size !== (run.flags || []).length) throw new Error(`${run.job}: duplicate flag`);
     for (const f of run.flags || []) {
       if (![1, 2].includes(f.flag) || !f.reason) throw new Error(`${run.job}: flag for ${f.trial} needs flag 1 or 2 and a reason`);
-      if (!items.some((t) => t.id === f.trial)) throw new Error(`${run.job}: flagged trial ${f.trial} is not in the job`);
+      const trial = items.find((t) => t.id === f.trial);
+      if (trial?.reward !== 1) throw new Error(`${run.job}: flagged trial ${f.trial} is not a verifier pass in the job`);
+      if (f.task && f.task !== trial.task_name.split("/").pop()) throw new Error(`${run.job}: wrong task for ${f.trial}`);
     }
     for (const [task, ts] of byTask) {
       ts.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at)).forEach((t, a) => {

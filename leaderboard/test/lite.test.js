@@ -217,17 +217,23 @@ test("mountScatter filters rows per selected metric so unpriced harnesses stay o
 
 // ----------------------------------------------------------------- copy
 test("the methodology's dataset row links the lite dataset, and trial counts are the board's", () => {
-  const onBoard = Object.fromEntries(boards(data).map((b) => [b.model, b.harnesses.length]));
+  const onBoard = Object.fromEntries(boards(data).map((b) => [b.model, b]));
   for (const id of ["all", ...data.models.map((m) => m.id)]) {
     const rows = Object.fromEntries(methodRows(data, id).flatMap(([, rs]) => rs).map(([k, v, aside, link]) => [k, [aside ? `${v} ${aside}` : v, link]]));
     const model = data.models.find((m) => m.id === id) || {}, n = model.attempts ?? 4;
     assert.deepEqual(rows.dataset, ["frontier-harness-eval-lite@v1.0.0 · 25 tasks", LITE.url], id);
-    assert.equal(rows["trials per model"][0], `${(25 * n * onBoard[id]).toLocaleString("en-US")} = 25 × ${onBoard[id]} × ${n}`, id);
-    assert.equal(rows["attempts per task"][0], n === 4 ? "4" : `${n} · the submitted evaluation ran ${n}, not 4`, id);
+    const on = onBoard[id], fmt = (v) => v.toLocaleString("en-US");
+    const covered = data.models.filter((m) => id === "all" ? !m.submitted : m.id === id);
+    const counts = covered.map((m) => data.trials.filter((r) => data.models[r[at.model]] === m && on.harnesses.some((h) => h.order === r[at.harness])).length);
+    const mixed = counts.some((c) => c !== 25 * n * on.harnesses.length);
+    const range = [...new Set(counts)].sort((a, b) => a - b).map(fmt).join("–");
+    assert.equal(rows["trials per model"][0], mixed ? `${range} · varies by submission` : `${range} = 25 × ${on.harnesses.length} × ${n}`, id);
+    assert.equal(rows["attempts per task"][0], mixed ? "1 or 4" : String(n), id);
+    assert.equal(rows["scored attempts"][0], fmt(on.trials), id);
     assert.deepEqual(rows.cost, model.pricing
       ? [`list-price estimate · ${model.pricing.name} × reported tokens`, model.pricing.url]
       : ["list-price estimate · list price × reported tokens", undefined], id);
-    if (id === "all") assert.equal(rows.trials[0], `${(500 * onBoard.all).toLocaleString("en-US")} = ${(100 * onBoard.all).toLocaleString("en-US")} × 5 models`);
+    if (id === "all") assert.equal(rows.trials[0], `${fmt(counts.reduce((a, b) => a + b, 0))} · 5 models`);
   }
   for (const id of ["all", ...run.models.map((m) => m.id)]) {
     const rows = Object.fromEntries(methodRows(run, id).flatMap(([, rs]) => rs).map(([k, v, aside]) => [k, aside ? `${v} ${aside}` : v]));

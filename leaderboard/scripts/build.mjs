@@ -15,6 +15,7 @@ const page = (root, model, title, pageName = "leaderboard") => template
   .replaceAll("{{TITLE}}", title)
   .replaceAll("{{PAGE}}", pageName)
   .replaceAll("{{LEADERBOARD_CURRENT}}", pageName === "leaderboard" ? ' aria-current="page"' : "")
+  .replaceAll("{{REVIEW_CURRENT}}", pageName === "review" ? ' aria-current="page"' : "")
   .replaceAll("{{PARTICIPATE_CURRENT}}", pageName === "participate" ? ' aria-current="page"' : "");
 
 rmSync(DIST, { recursive: true, force: true });
@@ -22,8 +23,10 @@ for (const dir of ["src", "static", "data"]) cpSync(path.join(ROOT, dir), path.j
 writeFileSync(path.join(DIST, "index.html"), page("./", "all", "FrontierHarness Arena: leaderboard"));
 mkdirSync(path.join(DIST, "participate"), { recursive: true });
 writeFileSync(path.join(DIST, "participate", "index.html"), page("../", "all", "FrontierHarness Arena: participate", "participate"));
+mkdirSync(path.join(DIST, "review"), { recursive: true });
+writeFileSync(path.join(DIST, "review", "index.html"), page("../", "all", "FrontierHarness Arena: submission review", "review"));
 for (const m of data.models) {
   mkdirSync(path.join(DIST, m.id), { recursive: true });
   writeFileSync(path.join(DIST, m.id, "index.html"), page("../", m.id, `FrontierHarness Arena: ${m.label} leaderboard`));
 }
-console.log(`dist/: All models, ${data.models.length} model pages, and participate`);
+console.log(`dist/: All models, ${data.models.length} model pages, submission review and participate`);
