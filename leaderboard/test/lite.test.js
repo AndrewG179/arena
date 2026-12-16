@@ -203,6 +203,18 @@ test("without submissions, all models pools 8,547 passes over 11,000 scored tria
   assert.deepEqual([total("successful"), total("scored")], [reference.headline.passes, reference.headline.scored]);
 });
 
+test("mountScatter filters rows per selected metric so unpriced harnesses stay on the Speed scatter plot", () => {
+  const app = read("src/app.js");
+  assert.match(app, /const rowsFor = \(k\) => v\.harnesses\.filter\(\(h\) => \(k === "cost" \? h\.cost_per_task > 0 : h\.time_per_task != null\)\);|const rowsFor = \(k\) => v\.harnesses\.filter\(\(h\) => \(k === "cost" \? h\.cost_per_task > 0 : h\.time_per_task > 0\)\);/);
+  assert.match(app, /metric = b\.dataset\.metric;\s*rows = rowsFor\(metric\);\s*m = scatterModel\(rows, metric\);/);
+  for (const b of boards(data)) {
+    const nomos = b.harnesses.find((h) => h.id === "nomos");
+    if (!nomos) continue;
+    assert.equal(nomos.cost_per_task, null, b.model);
+    assert.ok(nomos.time_per_task > 0, b.model);
+  }
+});
+
 // ----------------------------------------------------------------- copy
 test("the methodology's dataset row links the lite dataset, and trial counts are the board's", () => {
   const onBoard = Object.fromEntries(boards(data).map((b) => [b.model, b.harnesses.length]));

@@ -92,8 +92,8 @@ function scatterHTML(v) {
 
 function mountScatter(root, v) {
   const box = root.querySelector(".scatter"), plot = box.querySelector(".scatter-plot");
-  const rows = v.harnesses.filter((h) => h.cost_per_task > 0 && h.time_per_task != null);
-  let metric = "cost", m = scatterModel(rows, metric), activeId = null;
+  const rowsFor = (k) => v.harnesses.filter((h) => (k === "cost" ? h.cost_per_task > 0 : h.time_per_task > 0));
+  let metric = "cost", rows = rowsFor(metric), m = scatterModel(rows, metric), activeId = null;
   const fmtX = (val) => (metric === "cost" ? usd(val) : dur(val));
   const fmtTick = (val) => (metric === "cost" ? `$${Number.isInteger(val) ? val : val.toFixed(val < 1 ? 2 : 1)}` : dur(val));
   const shapeHTML = (id) => `<i class="scatter-mark" data-shape="${v.shape(id)}"></i>`;
@@ -167,6 +167,7 @@ function mountScatter(root, v) {
     const b = e.target.closest("button");
     if (!b || b.dataset.metric === metric) return;
     metric = b.dataset.metric;
+    rows = rowsFor(metric);
     m = scatterModel(rows, metric);
     box.querySelectorAll(".metric-toggle button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     draw();

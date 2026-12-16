@@ -84,9 +84,28 @@ const outcome = (t) => {
   return t.reward === 1 ? PASS : t.error_type === "AgentTimeoutError" ? TIMEOUT : FAIL;
 };
 const cachedTokens = (t) => (t.cache_tokens == null ? null : t.input_tokens == null ? t.cache_tokens : Math.min(t.cache_tokens, t.input_tokens));
+/* Harbor's opencode / opencode-v2 adapter sums only tokens.output into output_tokens and stores tokens.reasoning under
+   step.metrics.extra.reasoning_tokens, which Harbor Hub's public outcomes payload does not expose. Include
+   reasoning_tokens (or per-step metrics.extra.reasoning_tokens) when reported; otherwise leave cost_usd null so omitted
+   reasoning tokens are not priced at $0. */
+const omitsReasoningTokens = (t) => /(?:^|[-_])opencode(?:[-_]v2)?$/i.test(t.agent_name || "");
+const reasoningTokens = (t) => {
+  if (t.reasoning_tokens != null) return t.reasoning_tokens;
+  const steps = t.trajectory?.steps;
+  if (!Array.isArray(steps)) return null;
+  let total = 0, found = false;
+  for (const s of steps) {
+    const r = s.metrics?.extra?.reasoning_tokens ?? s.usage?.reasoningTokens;
+    if (r != null) { total += r; found = true; }
+  }
+  return found ? total : null;
+};
 const listCost = (t, p) => {
+  const reasoning = omitsReasoningTokens(t) ? reasoningTokens(t) : 0;
+  if (omitsReasoningTokens(t) && reasoning == null) return null;
   const cached = cachedTokens(t) || 0;
-  return Math.round(((t.input_tokens - cached) * p.input + cached * p.cached_input + (t.output_tokens || 0) * p.output) / 1e2) / 1e4;
+  const output = (t.output_tokens || 0) + (reasoning || 0);
+  return Math.round(((t.input_tokens - cached) * p.input + cached * p.cached_input + output * p.output) / 1e2) / 1e4;
 };
 const seconds = (t) => Math.round((Date.parse(t.finished_at) - Date.parse(t.started_at)) / 1000);
 
