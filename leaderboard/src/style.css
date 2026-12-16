@@ -49,6 +49,7 @@ h1, h2, h3, p { margin: 0; }
 .nav { position: sticky; top: 0; z-index: 30; height: var(--nav-h); background: var(--bg); border-bottom: 1px solid var(--border); }
 .nav-inner { height: 100%; display: flex; align-items: center; gap: 24px; }
 .brand { font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; }
+.brand-home { display: inline-flex; align-items: center; }
 .brand-logo { width: 28px; height: 28px; margin-right: 8px; flex: none; }
 /* The logo's navy ARENA pill (static/arena-logo.svg), which is unreadable inside a nav-sized tile. */
 .brand-pill { margin-left: 8px; padding: 4px 7px 4px 8px; border-radius: 999px; background: var(--arena-navy); box-shadow: 0 0 0 1px var(--border); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .16em; line-height: 1; }

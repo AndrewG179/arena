@@ -495,7 +495,7 @@ test("the Arena logo is the FH mark on a white tile over a navy ARENA pill, with
 
 test("the nav and the head use the Arena logo", () => {
   const html = read("index.html"), css = read("src/style.css");
-  assert.ok(html.includes('<a class="brand" href="{{ROOT}}" aria-label="FrontierHarness Arena home"><img class="brand-logo" src="{{ROOT}}static/arena-icon.svg" alt=""><span class="brand-name">FrontierHarness</span><span class="brand-pill" aria-hidden="true">ARENA</span></a>'));
+  assert.ok(html.includes('<span class="brand"><a class="brand-home" href="https://frontierharness.org/" aria-label="FrontierHarness project home"><img class="brand-logo" src="{{ROOT}}static/arena-icon.svg" alt=""><span class="brand-name">FrontierHarness</span></a><span class="brand-pill">ARENA</span></span>'));
   for (const link of ['<link rel="icon" href="{{ROOT}}static/arena-icon.svg" type="image/svg+xml">', '<link rel="icon" href="{{ROOT}}static/favicon-32.png" type="image/png" sizes="32x32">',
     '<link rel="icon" href="{{ROOT}}static/favicon-48.png" type="image/png" sizes="48x48">', '<link rel="apple-touch-icon" href="{{ROOT}}static/apple-touch-icon.png">']) assert.ok(html.includes(link), link);
   assert.doesNotMatch(html, /static\/logo\.png/, "the bare FH mark is only the logo's source");
