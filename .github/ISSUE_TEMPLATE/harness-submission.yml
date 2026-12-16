@@ -34,6 +34,13 @@ body:
       placeholder: https://8082-<runtime-id>.runta.dev/jobs/<job-id>
     validations:
       required: true
+  - type: textarea
+    id: harness-logo
+    attributes:
+      label: Harness logo (optional)
+      description: Attach an image or paste a public link to your harness logo.
+    validations:
+      required: false
   - type: input
     id: x-account
     attributes:

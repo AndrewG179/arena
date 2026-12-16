@@ -4,6 +4,7 @@
 - Version:
 - Model:
 - Public dashboard link:
+- Harness logo (optional): <!-- Paste a public link to your logo. -->
 - X account (optional):
 
 ## Notes

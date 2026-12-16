@@ -272,7 +272,11 @@ test("Participate lists two steps: run on Runta, then submit the public dashboar
   assert.match(html, /<div class="participate">\s*<section class="participate-grid"/, "the steps come first, with no intro box");
   assert.doesNotMatch(html, /participate-intro|evaluates AI coding agent harnesses/);
   const form = readFileSync(new URL(`../../.github/ISSUE_TEMPLATE/${new URL(SUBMIT_URL).searchParams.get("template")}`, import.meta.url), "utf8");
-  for (const id of ["harness", "version", "model", "dashboard-link", "x-account"]) assert.match(form, new RegExp(`id: ${id}\n`));
+  for (const id of ["harness", "version", "model", "dashboard-link", "harness-logo", "x-account"]) assert.match(form, new RegExp(`id: ${id}\n`));
+  const logo = form.split("  - type: ").find((field) => field.includes("id: harness-logo"));
+  assert.match(logo, /^textarea\n/);
+  assert.match(logo, /label: Harness logo \(optional\)/);
+  assert.match(logo, /required: false/);
 });
 
 test("the issue form asks for the public dashboard link to the Runta evaluation, and nothing says Harbor link", () => {
@@ -318,7 +322,7 @@ test("Participate step 02 starts with the submission issue text and asks for the
   assert.doesNotMatch(step2, /pull request|submissions\//, "no pull request hint or button");
   assert.ok(step2.includes("<li>Public dashboard link to the evaluation</li>"));
   assert.deepEqual([...step2.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]),
-    ["Harness name and version", "Model", "Public dashboard link to the evaluation", "X account (optional)"]);
+    ["Harness name and version", "Model", "Public dashboard link to the evaluation", "Harness logo (optional)", "X account (optional)"]);
   assert.doesNotMatch(step2, /Public Harbor link/);
 });
 
@@ -409,7 +413,7 @@ test("submissions/ holds a README and a template with the issue form's fields", 
   const readme = read("../submissions/README.md"), template = read("../submissions/_template.md");
   assert.match(readme, /submissions\/<harness>-<version>-<model>\.md/);
   assert.match(readme, /\(_template\.md\)/);
-  for (const field of ["Harness name:", "Version:", "Model:", "Public dashboard link:", "X account (optional):", "## Notes"]) assert.ok(template.includes(field), field);
+  for (const field of ["Harness name:", "Version:", "Model:", "Public dashboard link:", "Harness logo (optional):", "X account (optional):", "## Notes"]) assert.ok(template.includes(field), field);
 });
 
 test("every Runta Evaluations link opens a new evaluation", () => {

@@ -33,6 +33,7 @@ export function participateHTML(data) {
           <li>Harness name and version</li>
           <li>Model</li>
           <li>Public dashboard link to the evaluation</li>
+          <li>Harness logo (optional)</li>
           <li>X account (optional)</li>
         </ul>
         <p class="participate-links"><a class="button-link" href="${SUBMIT_URL}" target="_blank" rel="noopener noreferrer">Submit on GitHub <span aria-hidden="true">&nearr;</span></a></p>
