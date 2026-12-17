@@ -24,13 +24,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FAIL, INFRA, LITE, PASS, TIMEOUT, TRIAL_FIELDS, serialize } from "../src/lite.js";
-import { attemptCount, firstGraded, jobConfig } from "./submission-utils.mjs";
+import { attemptCount, firstGraded, jobConfig, liteTrials } from "./submission-utils.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LITE_PATH = path.join(ROOT, "data/lite.json");
 const data = JSON.parse(readFileSync(LITE_PATH, "utf8"));
 const manifest = JSON.parse(readFileSync(path.join(ROOT, "data/submissions.json"), "utf8"));
 const ATTEMPTS = data.settings.attempts;
+const digests = JSON.parse(readFileSync(new URL("./lite-digests.json", import.meta.url)));
 
 /* The JSON value starting at text[at], found by matching brackets outside strings. */
 function jsonAt(text, at) {
@@ -135,9 +136,9 @@ for (const h of manifest.harnesses) {
     const mi = modelIndex.get(run.model), price = manifest.prices.models[run.model];
     if (mi == null || !price) throw new Error(`${h.id}: no model or price for ${run.model}`);
     const attempts = run.attempts ?? models[mi].attempts ?? ATTEMPTS;
-    const { job, trials: items } = run.snapshot ? snapshotJob(run) : await harborJob(run.job);
+    const { job, trials: submitted } = run.snapshot ? snapshotJob(run) : await harborJob(run.job);
     const c = job.config || {};
-    if (!(c.datasets || []).some((d) => `${d.name.split("/").pop()}@v1.0.0` === LITE.name)) throw new Error(`${run.job}: not the lite dataset`);
+    const items = liteTrials(c, submitted, digests);
     if (attemptCount(c) !== attempts) throw new Error(`${run.job}: ${attemptCount(c)} attempts`);
     const byTask = new Map();
     for (const t of items) {
@@ -168,7 +169,7 @@ for (const h of manifest.harnesses) {
   }
   const distinct = [...new Set(Object.values(versions))];
   harnesses.push({ id: h.id, label: h.label, logo: h.logo || null, color: h.color || null, version: distinct.length === 1 ? distinct[0] : null,
-    ...(distinct.length > 1 ? { versions } : {}), ...(h.community ? { community: true } : {}),
+    ...(distinct.length > 1 ? { versions } : {}), ...(h.community ? { community: true } : {}), ...(h.note ? { note: h.note } : {}),
     submissions: runs.map(({ model, pr, job }) => ({ model, pr, job })) });
 }
 

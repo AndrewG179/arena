@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { attemptCount, firstGraded, jobConfig } from "../scripts/submission-utils.mjs";
-import { boards, INFRA, PASS, TRIAL_FIELDS } from "../src/lite.js";
+import { attemptCount, firstGraded, jobConfig, liteTrials, runtaTrials } from "../scripts/submission-utils.mjs";
+import { boards, INFRA, LITE, PASS, TRIAL_FIELDS } from "../src/lite.js";
+import { methodRows } from "../src/method.js";
 import { reviewData, reviewHTML } from "../src/review.js";
 
 const read = (name) => JSON.parse(readFileSync(new URL("../data/" + name, import.meta.url)));
@@ -49,16 +50,58 @@ test("withdrawn PR #69 appears only in the unranked list", () => {
   assert.ok(!data.harnesses.some((h) => h.submissions?.some((s) => s.pr === pr)));
 });
 
-test("review accounts for every submission through #70 once, matching per-model verifier and adjusted counts", () => {
+test("Runta pagination follows cursors and rejects repeated or missing trials", async () => {
+  const first = { total: 2, total_pages: 2, next_cursor: "a+b", items: [{ id: "a" }] };
+  const second = { total: 2, total_pages: 2, items: [{ id: "b" }] };
+  const rows = await runtaTrials(async (path) => path.includes("cursor=a%2Bb") ? second : first);
+  assert.deepEqual(rows.map((r) => r.id), ["a", "b"]);
+  await assert.rejects(runtaTrials(async () => first), /repeated/);
+  await assert.rejects(runtaTrials(async () => ({ ...first, total_pages: 1 })), /Received 1 of 2/);
+});
+
+test("the full Flywork job supplies exactly four matching attempts for each Lite task", () => {
+  const digests = JSON.parse(readFileSync(new URL("../scripts/lite-digests.json", import.meta.url)));
+  assert.deepEqual(Object.keys(digests).sort(), [...LITE.tasks].sort());
+  const { job, trials } = read("submissions/runta-9a25b695.json");
+  const select = (items) => liteTrials(job.config, items, digests);
+  assert.equal(trials.length, 100);
+  assert.deepEqual(select([...trials, { task_name: "other" }]), trials);
+  assert.throws(() => select(trials.slice(1)), /attempt count/);
+  assert.throws(() => select([{ ...trials[0], task_digest: "invalid" }, ...trials.slice(1)]), /digest mismatch/);
+  assert.throws(() => select([...trials, trials[0]]), /repeated/);
+  for (const t of read("submissions/runta-a7835901.json").trials) {
+    assert.equal(t.task_digest, digests[t.task_name.split("/").pop()]);
+  }
+});
+
+test("the 1214 run is separate and reviewed 1017 results use the current job", () => {
+  const latest = "deepseek-v4.1-flash-1214", prior = "deepseek-v4.1-flash-1017";
+  const entries = (id) => all.find((b) => b.model === id).harnesses;
+  const counts = (m, id) => {
+    const h = entries(m).find((h) => h.id === id);
+    return [h.successful, h.scored];
+  };
+  assert.deepEqual(counts(latest, "tunc-cli"), [96, 99]);
+  assert.deepEqual(counts(prior, "flywork"), [83, 100]);
+  assert.deepEqual(counts(prior, "mindshub-anton"), [85, 98]);
+  for (const m of ["all", prior]) {
+    assert.ok(!entries(m).some((h) => h.id === "tunc-cli"));
+    assert.match(JSON.stringify(methodRows(data, m)), /engineering_contract=1/);
+  }
+  assert.match(JSON.stringify(methodRows(data, latest)), /Harbor CLI/);
+});
+
+test("review accounts for every submission through #75 once, matching per-model verifier and adjusted counts", () => {
   const { groups, unranked } = reviewData(all, manifest);
   const rows = groups.flatMap((g) => g.rows);
   const links = [...rows.map((r) => r.run.pr), ...unranked.flatMap((r) => r.sources)];
-  const ids = links.map((link) => Number(link.split("/").at(-1))).filter((n) => n <= 70);
-  const other = [23, 42, 55, 61, 66, 67, 68];
-  assert.deepEqual(ids.sort((a, b) => a - b), Array.from({ length: 70 }, (_, i) => i + 1).filter((i) => !other.includes(i)));
+  const ids = links.map((link) => Number(link.split("/").at(-1))).filter((n) => n <= 75);
+  const other = [23, 42, 55, 61, 66, 67, 68, 71, 75];
+  assert.deepEqual(ids.sort((a, b) => a - b), Array.from({ length: 75 }, (_, i) => i + 1).filter((i) => !other.includes(i)));
   const at = Object.fromEntries(TRIAL_FIELDS.map((field, i) => [field, i]));
   const html = reviewHTML(all, manifest, "../");
-  assert.match(html, /id="source-56"/);
+  assert.match(html, /id="run-56"/);
+  assert.match(html, /id="source-46"/);
   assert.match(html, /id="run-65"/);
   assert.match(html, /separate counts for reasoning tokens/);
   assert.ok(!html.includes("\u2014"));

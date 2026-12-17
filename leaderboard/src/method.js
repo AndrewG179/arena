@@ -39,10 +39,14 @@ export function methodRows(data, modelId) {
   return [
     ["Run settings", [
       ["dataset", data.dataset.name, `· ${int(r.tasks)} tasks`, data.dataset.url],
-      ["runtime", ["Runta", `${range(r.cpus, String)} vCPU`, `${range(r.memory_mb, gib)} GB`, r.storage_mb ? `${gib(r.storage_mb)} GB disk` : null].filter(Boolean).join(" · ")],
-      ["agent timeout", `per task · ${range(r.agent_timeout_sec, span)}${r.agent_timeout_multiplier !== 1 ? ` · ×${r.agent_timeout_multiplier}` : ""}`],
+      ...(own.runtime ? [["runtime", own.runtime]] : [
+        ["runtime", ["Runta", `${range(r.cpus, String)} vCPU`, `${range(r.memory_mb, gib)} GB`, r.storage_mb ? `${gib(r.storage_mb)} GB disk` : null].filter(Boolean).join(" · ")],
+        ["agent timeout", `per task · ${range(r.agent_timeout_sec, span)}${r.agent_timeout_multiplier !== 1 ? ` · ×${r.agent_timeout_multiplier}` : ""}`],
+        ["max output tokens", int(MAX_OUTPUT_TOKENS), "per request"],
+      ]),
       ["effort", ...effort],
-      ["max output tokens", int(MAX_OUTPUT_TOKENS), "per request"],
+      ...(own.note ? [["model version", own.note]] : []),
+      ...data.harnesses.flatMap((h, i) => h.note && onBoard.has(i) ? [[h.label, h.note]] : []),
       ["attempts per task", [...attemptsUsed].sort((a, b) => a - b).map(int).join(" or ")],
       ["trials per model", range([Math.min(...counts), Math.max(...counts)], int),
         mixed ? "· varies by submission" : `= ${int(r.tasks)} × ${int(harnesses)} × ${int(attempts)}`],

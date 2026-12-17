@@ -5,8 +5,9 @@
    can see what each retry discarded.
 
    node scripts/snapshot-runta.mjs https://<port>-<runtime>.runta.dev/jobs/<job id> data/submissions/<file>.json */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { liteTrials, runtaTrials } from "./submission-utils.mjs";
 
 const [link, out] = process.argv.slice(2);
 const m = /^(https:\/\/[^/]+\.runta\.dev)\/jobs\/([0-9a-f-]{36})$/.exec(link || "");
@@ -27,12 +28,8 @@ const pool = async (items, n, f) => {
 };
 
 const job = await get(""), config = await get("/config");
-const list = [];
-for (let page = 1, pages = 1; page <= pages; page++) {
-  const d = await get(`/trials?page=${page}&page_size=100`);
-  list.push(...d.items);
-  pages = d.total_pages;
-}
+const digests = JSON.parse(readFileSync(new URL("./lite-digests.json", import.meta.url)));
+const list = liteTrials(config, await runtaTrials(get), digests);
 const result = (rid) => get(`/trials/${rid}/files/result.json`);
 const reward = (r) => r.verifier_result?.rewards?.reward ?? null;
 const trials = await pool(list, 8, async (t) => {

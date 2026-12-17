@@ -39,6 +39,7 @@ function runHTML({ h, run, score, raw, flags }, root) {
       <p class="review-mobile">${raw}/${score.scored} verifier passes · ${usd(score.cost_per_pass)} per pass · ${source(run.pr)}</p>
       <p>${source(run.job, "Public job")}${run.snapshot ? " · " + source(root + "data/" + run.snapshot, "Saved snapshot") : ""} · ${int(score.priced)} of ${int(score.scored)} attempts priced</p>
       ${h.id === "nomos" && !score.priced ? "<p>The public results lack separate counts for reasoning tokens. We cannot calculate the cost.</p>" : ""}
+      ${h.note ? `<p>${esc(h.note)}</p>` : ""}
       ${run.note ? `<p>${esc(run.note)}</p>` : ""}
       ${flags.length ? `<ol>${flags.map((f) => `<li><strong>${esc(f.task)}</strong> · ${f.flag === 1 ? "Online lookup" : "Chess engine"} · <code>${esc(f.trial)}</code><br>${esc(f.reason)}</li>`).join("")}</ol>` : "<p>No passes received a penalty.</p>"}
     </td></tr>`;

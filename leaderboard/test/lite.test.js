@@ -62,7 +62,7 @@ test("the lite tasks are the published lite dataset's 25, and the committed data
   assert.equal(run.harnesses.length, HARNESSES);
   assert.equal(run.models.length, MODELS);
   assert.deepEqual(data.models.slice(0, MODELS), run.models, "added models come after the v1.1 run's");
-  assert.deepEqual(data.models.slice(MODELS).map(({ id, label, effort, attempts, pricing, pooled, submitted }) => ({ id, label, effort, attempts, pricing, pooled, submitted })),
+  assert.deepEqual(data.models.slice(MODELS),
     (submissions.models || []).map((m) => ({ ...m, pooled: false, submitted: true })));
   assert.equal(run.trials.length, 25 * HARNESSES * MODELS * ATTEMPTS);
   const keys = new Set(data.trials.map((r) => `${r[at.task]}:${r[at.harness]}:${r[at.model]}:${r[at.attempt]}`));
